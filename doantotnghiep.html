@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subject Model - Kenchiku / IT / Monozukuri</title>
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Màn hình Loading chữ 中央工学校OSAKA -->
+  <div id="loading-screen" class="loading-screen" aria-hidden="true">
+    <div id="loading-text" class="loading-text">中央工学校OSAKA</div>
+  </div>
+
+  <div class="page-wrapper">
+    <!-- ==================== 1. KENCHIKU (建築) ==================== -->
+    <article class="subject-block" data-subject="kenchiku">
+      <header class="subject-header">
+      </header>
+
+      <section class="image-carousel-row">
+        <div class="side-label">
+          <div class="label-jp">建築</div>
+          <div class="label-en"><b>建築の専門学校である中央工学校OSAKAでは、 建築の基礎設計や模型製作を通じ、 建物の構造を理解していきます。 その後、 AutoCADを使って設計図面を作成できる技術を身につけます。</div>
+        </div>
+
+        <div class="carousel-box">
+          <button type="button" class="arrow-btn arrow-prev" aria-label="前の画像"></button>
+          <div class="image-stage"></div>
+          <button type="button" class="arrow-btn arrow-next" aria-label="次の画像"></button>
+        </div>
+      </section>
+
+      <h2 class="section-3d-title">3D モデル</h2>
+
+      <section class="section-3d">
+        <div class="model-box"></div>
+        <p class="model-caption">
+          左ドラッグで移動・右ドラッグで360°回転・スクロールで拡大縮小
+        </p>
+      </section>
+    </article>
+
+    <!-- ==================== 2. IT ==================== -->
+    <article class="subject-block" data-subject="it">
+      <header class="subject-header">
+      </header>
+      <section class="image-carousel-row">
+        <div class="side-label">
+          <div class="label-jp">IT</div>
+          <div class="label-en">Web制作やプログラミングに必要な知識と技術を学ぶことができます。 ブリッジエンジニア(ITのスキルだけでなく言語や文化など両国間のビジネス習慣を熟知し、間に立って円滑に業務を進められるよう指示できる人材)として活躍できる技術を身につけます。</div>
+        </div>
+        <div class="carousel-box">
+          <button type="button" class="arrow-btn arrow-prev" aria-label="前の画像"></button>
+          <div class="image-stage"></div>
+          <button type="button" class="arrow-btn arrow-next" aria-label="次の画像"></button>
+        </div>
+      </section>
+      <h2 class="section-3d-title">紹介動画</h2>
+      <section class="section-3d">
+        <div class="video-box"></div>
+        <p class="model-caption">
+          Webサイト紹介動画
+        </p>
+      </section>
+    </article>
+
+    <!-- ==================== 3. MONOZUKURI (製造) ==================== -->
+    <article class="subject-block" data-subject="monozukuri">
+      <header class="subject-header">
+      </header>
+
+      <section class="image-carousel-row">
+        <div class="side-label">
+          <div class="label-jp">製造</div>
+          <div class="label-en">CADの授業では建築の設計と機械の設計について学ぶことができます。建築や製造の現場で必要な製図の知識を確実に身につけることができます。幅広い職業分野で使われることの多いCADソフトをメインに学びます。</div>
+        </div>
+
+        <div class="carousel-box">
+          <button type="button" class="arrow-btn arrow-prev" aria-label="前の画像"></button>
+          <div class="image-stage"></div>
+          <button type="button" class="arrow-btn arrow-next" aria-label="次の画像"></button>
+        </div>
+      </section>
+
+      <h2 class="section-3d-title">3D モデル</h2>
+
+      <section class="section-3d">
+        <div class="model-box"></div>
+        <p class="model-caption">
+          左ドラッグで移動・右ドラッグで360°回転・スクロールで拡大縮小）
+        </p>
+      </section>
+    </article>
+  </div>
+
+  <script type="module" src="./javascript.js"></script>
+</body>
+</html>
