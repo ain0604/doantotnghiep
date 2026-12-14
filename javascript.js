@@ -2,107 +2,376 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-// --- 0. Loading chữ 中央工学校OSAKA ---
-const loadingScreen = document.getElementById('loading-screen');
-const loadingTextEl = document.getElementById('loading-text');
+/* --- 0. Hiệu ứng chữ 中央工学校OSAKA ở màn hình Loading --- */
+(function initChuohLoading() {
+  const screen = document.getElementById('loading-screen');
+  const textEl = document.getElementById('loading-text');
+  if (!screen || !textEl) return;
 
-if (loadingTextEl) {
-  const rawText = loadingTextEl.textContent.trim();
-  loadingTextEl.textContent = '';
+  const rawText = textEl.textContent.trim();
+  textEl.textContent = '';
 
   [...rawText].forEach((ch, idx) => {
     const span = document.createElement('span');
     span.className = 'loading-char';
     span.textContent = ch === ' ' ? '\u00A0' : ch;
     span.style.animationDelay = `${idx * 0.08}s`;
-    loadingTextEl.appendChild(span);
+    textEl.appendChild(span);
   });
-}
 
-function hideLoadingScreen() {
-  if (!loadingScreen) return;
-  loadingScreen.classList.add('is-done');
-}
+  const hideLoading = () => {
+    setTimeout(() => {
+      screen.classList.add('is-done');
+    }, 600);
+  };
 
-window.addEventListener('load', () => {
-  setTimeout(hideLoadingScreen, 1300);
-});
-setTimeout(hideLoadingScreen, 3000);
+  if (document.readyState === 'complete') {
+    hideLoading();
+  } else {
+    window.addEventListener('load', hideLoading, { once: true });
+    setTimeout(hideLoading, 2500);
+  }
+})();
 
-// --- 1. Cấu hình dữ liệu ảnh, file 3D và video cho từng ngành ---
-const SUBJECT_DATA = {
+/* --- 0b. Background chuyển động 中央工学校 OSAKA (IT / 製造 / 建築) --- */
+(function initSchoolBackground() {
+  const canvas = document.getElementById('bg-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  let width = 0;
+  let height = 0;
+  let tick = 0;
+
+  const TEXT_RGB = [8, 71, 45]; // #08472d
+  const GREEN_PALETTE = [
+    [8, 71, 45],
+    [16, 185, 129],
+    [13, 148, 136],
+    [21, 128, 61],
+    [5, 150, 105],
+    [20, 184, 166]
+  ];
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+
+  function estimateRadius(type, label, size) {
+    if (type === 'word') {
+      const len = label === 'IT' ? 2.2 : label.length * 1.25;
+      return Math.max(size * 0.95, size * len * 0.6) + 24;
+    }
+    if (type === 'school') {
+      return size * label.length * 0.5 + 26;
+    }
+    return size * 0.9 + 18;
+  }
+
+  const specs = [
+    { type: 'school', label: '学校法人 中央工学校', size: 18 },
+    { type: 'school', label: '中央工学校 OSAKA', size: 20 },
+    { type: 'school', label: '学校法人 中央工学校', size: 16 },
+    { type: 'school', label: '中央工学校 OSAKA', size: 18 },
+    { type: 'word', label: 'IT', size: 26 },
+    { type: 'word', label: '製造', size: 24 },
+    { type: 'word', label: '建築', size: 24 },
+    { type: 'word', label: 'IT', size: 22 },
+    { type: 'word', label: '製造', size: 22 },
+    { type: 'word', label: '建築', size: 22 },
+    { type: 'word', label: 'IT', size: 28 },
+    { type: 'word', label: '製造', size: 26 },
+    { type: 'word', label: '建築', size: 26 },
+    { type: 'hammer', label: '', size: 28 },
+    { type: 'grid-node', label: '', size: 28 },
+    { type: 'gear', label: '', size: 30 },
+    { type: 'hammer', label: '', size: 24 },
+    { type: 'grid-node', label: '', size: 24 },
+    { type: 'gear', label: '', size: 26 }
+  ];
+
+  const items = [];
+
+  function placeNonOverlapping(newItem, existing) {
+    for (let attempt = 0; attempt < 90; attempt++) {
+      const x = 110 + Math.random() * Math.max(120, width - 220);
+      const y = 70 + Math.random() * Math.max(120, height - 140);
+      const ok = existing.every((other) => {
+        const dx = x - other.x;
+        const dy = y - other.y;
+        const minDist = newItem.radius + other.radius;
+        return dx * dx + dy * dy >= minDist * minDist;
+      });
+      if (ok) {
+        newItem.x = x;
+        newItem.y = y;
+        return;
+      }
+    }
+    newItem.x = Math.random() * width;
+    newItem.y = Math.random() * height;
+  }
+
+  specs.forEach((sp, i) => {
+    const isText = sp.type === 'word' || sp.type === 'school';
+    const rgb = isText ? TEXT_RGB : GREEN_PALETTE[i % GREEN_PALETTE.length];
+    const radius = estimateRadius(sp.type, sp.label, sp.size);
+    const item = {
+      ...sp,
+      rgb,
+      radius,
+      x: 0,
+      y: 0,
+      vx: (Math.random() - 0.5) * 0.25,
+      vy: -0.14 - Math.random() * 0.16,
+      angle: isText ? (Math.random() - 0.5) * 0.1 : Math.random() * Math.PI * 2,
+      vAngle: isText ? (Math.random() - 0.5) * 0.0005 : (Math.random() - 0.5) * 0.003,
+      alpha:
+        sp.type === 'word'
+          ? 0.36 + Math.random() * 0.12
+          : sp.type === 'school'
+          ? 0.32 + Math.random() * 0.1
+          : 0.11 + Math.random() * 0.07
+    };
+    placeNonOverlapping(item, items);
+    items.push(item);
+  });
+
+  function drawBlueprintGrid(offset) {
+    const step = 48;
+    ctx.save();
+    ctx.lineWidth = 1;
+
+    const shiftX = offset % step;
+    const shiftY = (offset * 0.5) % step;
+
+    ctx.strokeStyle = 'rgba(13, 148, 136, 0.08)';
+    for (let x = -step + shiftX; x < width + step; x += step) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, height);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = 'rgba(16, 185, 129, 0.08)';
+    for (let y = -step + shiftY; y < height + step; y += step) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(width, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawHammer(s) {
+    ctx.fillRect(-s * 0.12, -s * 0.45, s * 0.24, s * 1.05);
+    ctx.fillRect(-s * 0.55, -s * 0.55, s * 1.1, s * 0.28);
+  }
+
+  function drawGridNode(s) {
+    ctx.strokeRect(-s * 0.45, -s * 0.45, s * 0.9, s * 0.9);
+    ctx.beginPath();
+    ctx.arc(0, 0, s * 0.16, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawGear(s) {
+    const teeth = 8;
+    const outerR = s * 0.55;
+    const innerR = s * 0.36;
+    ctx.beginPath();
+    for (let i = 0; i < teeth * 2; i++) {
+      const r = i % 2 === 0 ? outerR : innerR;
+      const a = (i * Math.PI) / teeth;
+      const px = Math.cos(a) * r;
+      const py = Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath();
+    ctx.arc(0, 0, s * 0.16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function applyRepulsion(activeItems) {
+    const strength = 0.055;
+    for (let i = 0; i < activeItems.length; i++) {
+      for (let j = i + 1; j < activeItems.length; j++) {
+        const a = activeItems[i];
+        const b = activeItems[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = a.radius + b.radius;
+
+        if (dist > 0.001 && dist < minDist) {
+          const overlap = (minDist - dist) / minDist;
+          const nx = dx / dist;
+          const ny = dy / dist;
+          const push = overlap * strength;
+
+          a.vx -= nx * push;
+          a.vy -= ny * push;
+          b.vx += nx * push;
+          b.vy += ny * push;
+        }
+      }
+    }
+  }
+
+  function render() {
+    tick += 0.4;
+    ctx.clearRect(0, 0, width, height);
+    drawBlueprintGrid(tick);
+
+    applyRepulsion(items);
+
+    for (const it of items) {
+      it.x += it.vx;
+      it.y += it.vy;
+      it.angle += it.vAngle;
+
+      it.vx *= 0.99;
+      if (Math.abs(it.vx) < 0.04) {
+        it.vx += (Math.random() - 0.5) * 0.015;
+      }
+      if (it.vy > -0.1) it.vy = -0.14;
+      if (it.vy < -0.45) it.vy = -0.32;
+
+      if (it.y < -it.radius - 20) {
+        it.y = height + it.radius + 20;
+        it.x = 80 + Math.random() * Math.max(80, width - 160);
+      }
+      if (it.x < -it.radius - 20) it.x = width + it.radius + 20;
+      if (it.x > width + it.radius - 20) it.x = -it.radius - 20;
+
+      const [r, g, b] = it.rgb;
+      ctx.save();
+      ctx.translate(it.x, it.y);
+      ctx.rotate(it.angle);
+      ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${it.alpha})`;
+      ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${it.alpha})`;
+      ctx.lineWidth = 1.5;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      if (it.type === 'word' || it.type === 'school') {
+        ctx.font = `800 ${it.size}px "Hiragino Sans", "Meiryo", sans-serif`;
+        ctx.fillText(it.label, 0, 0);
+      } else if (it.type === 'hammer') {
+        drawHammer(it.size);
+      } else if (it.type === 'grid-node') {
+        drawGridNode(it.size);
+      } else if (it.type === 'gear') {
+        drawGear(it.size);
+      }
+
+      ctx.restore();
+    }
+
+    requestAnimationFrame(render);
+  }
+
+  render();
+})();
+
+/* --- Cấu hình dữ liệu từng môn (Kenchiku / IT / Monozukuri) --- */
+const SUBJECT_CONFIG = {
   kenchiku: {
     slides: [
-      { src: './kenchiku1.jpg', text: 'Kenchiku 1' },
-      { src: './kenchiku2.jpg', text: 'Kenchiku 2' },
-      { src: './kenchiku3.jpg', text: 'Kenchiku 3' },
-      { src: './kenchiku4.jpg', text: 'Kenchiku 4' }
+      { src: 'https://picsum.photos/id/1040/600/380', alt: '建築 1' },
+      { src: 'https://picsum.photos/id/1031/600/380', alt: '建築 2' },
+      { src: 'https://picsum.photos/id/1029/600/380', alt: '建築 3' },
+      { src: 'https://picsum.photos/id/1015/600/380', alt: '建築 4' }
     ],
-    modelUrl: './kenchiku-sample.glb',
-    fallbackType: 'house'
+    mediaType: '3d',
+    modelUrl: null
   },
   it: {
     slides: [
-      { src: '', text: 'IT 1' },
-      { src: '', text: 'IT 2' },
-      { src: '', text: 'IT 3' },
-      { src: '', text: 'IT 4' }
+      { src: 'https://picsum.photos/id/180/600/380', alt: 'IT 1' },
+      { src: 'https://picsum.photos/id/0/600/380', alt: 'IT 2' },
+      { src: 'https://picsum.photos/id/160/600/380', alt: 'IT 3' },
+      { src: 'https://picsum.photos/id/20/600/380', alt: 'IT 4' }
     ],
-    videoUrl: './it-intro.mp4'
+    mediaType: 'video',
+    videoUrl: null
   },
   monozukuri: {
     slides: [
-      { src: '', text: 'Monozukuri 1' },
-      { src: '', text: 'Monozukuri 2' },
-      { src: '', text: 'Monozukuri 3' },
-      { src: '', text: 'Monozukuri 4' }
+      { src: 'https://picsum.photos/id/250/600/380', alt: '製造 1' },
+      { src: 'https://picsum.photos/id/366/600/380', alt: '製造 2' },
+      { src: 'https://picsum.photos/id/433/600/380', alt: '製造 3' },
+      { src: 'https://picsum.photos/id/532/600/380', alt: '製造 4' }
     ],
-    modelUrl: './monozukuri-sample.glb',
-    fallbackType: 'monozukuri'
+    mediaType: '3d',
+    modelUrl: null
   }
 };
 
-const sharedLoader = new GLTFLoader();
-
-// --- 2. Hàm khởi tạo Slide chạy tự động cho từng block ---
+/* --- 1. Khởi tạo Carousel cho từng môn --- */
 function initCarousel(blockEl, slidesData) {
-  let slideIndex = 0;
-  let autoSlideTimer = null;
+  const stage = blockEl.querySelector('.image-stage');
+  const prevBtn = blockEl.querySelector('.arrow-prev');
+  const nextBtn = blockEl.querySelector('.arrow-next');
+  const total = slidesData.length;
+  let currentIndex = 0;
 
-  const carouselBox = blockEl.querySelector('.carousel-box');
-  const imageStage = blockEl.querySelector('.image-stage');
-  const btnPrev = blockEl.querySelector('.arrow-prev');
-  const btnNext = blockEl.querySelector('.arrow-next');
+  stage.innerHTML = '';
 
-  const slideCards = slidesData.map((item) => {
+  const cards = slidesData.map((item, idx) => {
     const card = document.createElement('div');
-    card.className = 'slide-card is-hidden';
+    card.className = 'slide-card';
 
-    if (item.src) {
-      const img = document.createElement('img');
-      img.src = item.src;
-      img.alt = item.text;
-      card.appendChild(img);
-    } else {
-      card.textContent = item.text;
-    }
+    const img = document.createElement('img');
+    img.src = item.src;
+    img.alt = item.alt;
+    img.loading = 'lazy';
 
-    imageStage.appendChild(card);
+    img.addEventListener('error', () => {
+      img.remove();
+      card.textContent = item.alt;
+    });
+
+    card.appendChild(img);
+    stage.appendChild(card);
+
+    card.addEventListener('click', () => {
+      if (idx !== currentIndex) {
+        currentIndex = idx;
+        updateClasses();
+      }
+    });
+
     return card;
   });
 
-  function updateSlides(index) {
-    const total = slideCards.length;
-    const prevIndex = (index - 1 + total) % total;
-    const nextIndex = (index + 1) % total;
+  function updateClasses() {
+    const prevIndex = (currentIndex - 1 + total) % total;
+    const nextIndex = (currentIndex + 1) % total;
 
-    slideCards.forEach((card, i) => {
+    cards.forEach((card, idx) => {
       card.classList.remove('is-active', 'is-prev', 'is-next', 'is-hidden');
-      if (i === index) {
+      if (idx === currentIndex) {
         card.classList.add('is-active');
-      } else if (i === prevIndex) {
+      } else if (idx === prevIndex) {
         card.classList.add('is-prev');
-      } else if (i === nextIndex) {
+      } else if (idx === nextIndex) {
         card.classList.add('is-next');
       } else {
         card.classList.add('is-hidden');
@@ -110,260 +379,341 @@ function initCarousel(blockEl, slidesData) {
     });
   }
 
-  function goNextSlide() {
-    slideIndex = (slideIndex + 1) % slidesData.length;
-    updateSlides(slideIndex);
-  }
-
-  function goPrevSlide() {
-    slideIndex = (slideIndex - 1 + slidesData.length) % slidesData.length;
-    updateSlides(slideIndex);
-  }
-
-  function startAutoSlide() {
-    stopAutoSlide();
-    autoSlideTimer = setInterval(goNextSlide, 2600);
-  }
-
-  function stopAutoSlide() {
-    if (autoSlideTimer) {
-      clearInterval(autoSlideTimer);
-      autoSlideTimer = null;
-    }
-  }
-
-  btnNext.addEventListener('click', () => {
-    goNextSlide();
-    startAutoSlide();
+  prevBtn.addEventListener('click', () => {
+    currentIndex = (currentIndex - 1 + total) % total;
+    updateClasses();
   });
 
-  btnPrev.addEventListener('click', () => {
-    goPrevSlide();
-    startAutoSlide();
+  nextBtn.addEventListener('click', () => {
+    currentIndex = (currentIndex + 1) % total;
+    updateClasses();
   });
 
-  carouselBox.addEventListener('mouseenter', stopAutoSlide);
-  carouselBox.addEventListener('mouseleave', startAutoSlide);
+  updateClasses();
 
-  updateSlides(slideIndex);
-  startAutoSlide();
+  setInterval(() => {
+    currentIndex = (currentIndex + 1) % total;
+    updateClasses();
+  }, 3000);
 }
 
-// --- 3. Hàm khởi tạo Video giới thiệu cho mục IT ---
-function initVideoBox(blockEl, videoUrl) {
-  const container = blockEl.querySelector('.video-box');
-  if (!container) return;
-
-  container.innerHTML = '';
-
-  const placeholder = document.createElement('div');
-  placeholder.className = 'video-placeholder';
-  placeholder.textContent = 'Webサイト紹介動画（videoUrl に動画パスを設定してください）';
-  container.appendChild(placeholder);
-
-  if (!videoUrl) return;
-
-  const video = document.createElement('video');
-  video.src = videoUrl;
-  video.controls = true;
-  video.playsInline = true;
-  video.preload = 'metadata';
-  video.style.display = 'none';
-
-  video.addEventListener('loadedmetadata', () => {
-    placeholder.style.display = 'none';
-    video.style.display = 'block';
-  });
-
-  video.addEventListener('error', () => {
-    video.style.display = 'none';
-    placeholder.style.display = 'block';
-    placeholder.textContent = '動画ファイルが見つかりません（パスを確認してください）';
-  });
-
-  container.appendChild(video);
-}
-
-// --- 4. Các mô hình mẫu dự phòng khi chưa có file .glb ---
-function createFallbackModel(type) {
-  const group = new THREE.Group();
-
-  if (type === 'monozukuri') {
-    const metalMat = new THREE.MeshStandardMaterial({
-      color: '#cbd5e1',
-      metalness: 0.55,
-      roughness: 0.3
-    });
-    const accentMat = new THREE.MeshStandardMaterial({
-      color: '#10b981',
-      metalness: 0.35,
-      roughness: 0.4
-    });
-
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.28, 1.6), metalMat);
-    plate.position.y = 0.14;
-
-    const cylinder = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 1.15, 32), metalMat);
-    cylinder.position.set(-0.35, 0.85, 0);
-
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.11, 16, 32), accentMat);
-    ring.position.set(0.65, 0.72, 0);
-    ring.rotation.y = Math.PI / 4;
-
-    group.add(plate, cylinder, ring);
-    return group;
-  }
-
-  // Mặc định: nhà gỗ mẫu cho Kenchiku
-  const floorMat = new THREE.MeshStandardMaterial({ color: '#c68b59', roughness: 0.75 });
-  const wallMat = new THREE.MeshStandardMaterial({ color: '#f3f4f6', roughness: 0.7 });
-  const postMat = new THREE.MeshStandardMaterial({ color: '#5c3a21', roughness: 0.7 });
-  const roofMat = new THREE.MeshStandardMaterial({ color: '#4b5563', roughness: 0.75 });
-
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.16, 1.9), floorMat);
-  floor.position.y = 0.08;
-  group.add(floor);
-
-  const wall = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.25, 1.4), wallMat);
-  wall.position.set(-0.1, 0.78, 0);
-  group.add(wall);
-
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.12, 1.7), floorMat);
-  deck.position.set(1.15, 0.22, 0);
-  group.add(deck);
-
-  const postGeo = new THREE.BoxGeometry(0.1, 1.2, 0.1);
-  [-0.7, 0.7].forEach((zPos) => {
-    const post = new THREE.Mesh(postGeo, postMat);
-    post.position.set(1.38, 0.85, zPos);
-    group.add(post);
-  });
-
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.95, 0.95, 4), roofMat);
-  roof.position.set(0.05, 1.88, 0);
-  roof.rotation.y = Math.PI / 4;
-  roof.scale.set(1.15, 1, 0.9);
-  group.add(roof);
-
-  return group;
-}
-
-// --- 5. Hàm khởi tạo khung 3D モデル cho Kenchiku và Monozukuri ---
-function initViewer3D(blockEl, config) {
-  const container = blockEl.querySelector('.model-box');
+/* --- 2. Khởi tạo Three.js 3D Viewer cho từng môn --- */
+function init3DViewer(container, subjectKey, modelUrl) {
   if (!container) return;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#000000');
+  scene.background = new THREE.Color(0x000000);
 
-  const camera = new THREE.PerspectiveCamera(
-    42,
-    container.clientWidth / container.clientHeight,
-    0.05,
-    1000
-  );
-  camera.position.set(4.5, 3.0, 5.2);
+  const width = container.clientWidth || 640;
+  const height = container.clientHeight || 310;
+
+  const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
+  camera.position.set(2.4, 1.8, 3.2);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.setSize(width, height);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true;
+  container.innerHTML = '';
   container.appendChild(renderer.domElement);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  controls.dampingFactor = 0.08;
-  controls.panSpeed = 1.1;
-  controls.rotateSpeed = 0.85;
-  controls.zoomSpeed = 1.0;
-  controls.screenSpacePanning = true;
-  controls.minDistance = 0.1;
-  controls.maxDistance = 200;
-  controls.maxPolarAngle = Math.PI;
+  controls.dampingFactor = 0.06;
+
   controls.mouseButtons = {
     LEFT: THREE.MOUSE.PAN,
     MIDDLE: THREE.MOUSE.DOLLY,
     RIGHT: THREE.MOUSE.ROTATE
   };
 
-  scene.add(new THREE.AmbientLight(0xffffff, 0.95));
-  const dirLight = new THREE.DirectionalLight(0xffffff, 1.4);
-  dirLight.position.set(8, 12, 8);
-  dirLight.castShadow = true;
+  renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.85);
+  scene.add(ambientLight);
+
+  const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+  dirLight.position.set(4, 6, 5);
   scene.add(dirLight);
-  const modelGroup = new THREE.Group();
-  scene.add(modelGroup);
 
-  function fitToCenter(obj, targetSize = 3.0) {
-    const box = new THREE.Box3().setFromObject(obj);
-    const center = box.getCenter(new THREE.Vector3());
-    const size = box.getSize(new THREE.Vector3());
-    const maxDim = Math.max(size.x, size.y, size.z) || 1;
-    const scale = targetSize / maxDim;
+  const gridHelper = new THREE.GridHelper(6, 12, 0x334155, 0x1e293b);
+  scene.add(gridHelper);
 
-    obj.scale.setScalar(scale);
-    obj.position.x = -center.x * scale;
-    obj.position.z = -center.z * scale;
-    obj.position.y = -box.min.y * scale;
+  let sampleMesh = null;
 
-    obj.traverse((child) => {
-      if (child.isMesh) {
-        child.castShadow = true;
-        child.receiveShadow = true;
+  if (modelUrl) {
+    const loader = new GLTFLoader();
+    loader.load(
+      modelUrl,
+      (gltf) => {
+        scene.add(gltf.scene);
+      },
+      undefined,
+      (err) => {
+        console.error(`Lỗi tải model ${subjectKey}:`, err);
       }
-    });
-
-    const fittedBox = new THREE.Box3().setFromObject(obj);
-    const fittedCenter = fittedBox.getCenter(new THREE.Vector3());
-    controls.target.copy(fittedCenter);
-    camera.position.set(
-      fittedCenter.x + targetSize * 1.45,
-      fittedCenter.y + targetSize * 1.05,
-      fittedCenter.z + targetSize * 1.65
     );
-    controls.update();
+  } else {
+    const geo =
+      subjectKey === 'kenchiku'
+        ? new THREE.BoxGeometry(1.4, 1.4, 1.4)
+        : new THREE.TorusKnotGeometry(0.65, 0.22, 100, 16);
+    const mat = new THREE.MeshStandardMaterial({
+      color: subjectKey === 'kenchiku' ? 0x10b981 : 0x38bdf8,
+      roughness: 0.35,
+      metalness: 0.2
+    });
+    sampleMesh = new THREE.Mesh(geo, mat);
+    sampleMesh.position.y = 0.85;
+    scene.add(sampleMesh);
   }
 
-  sharedLoader.load(
-    config.modelUrl,
-    (gltf) => {
-      fitToCenter(gltf.scene, 3.0);
-      modelGroup.add(gltf.scene);
-    },
-    undefined,
-    () => {
-      const fallback = createFallbackModel(config.fallbackType);
-      fitToCenter(fallback, 2.8);
-      modelGroup.add(fallback);
-    }
-  );
+  window.addEventListener('resize', () => {
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+    if (!w || !h) return;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+  });
 
   function animate() {
     requestAnimationFrame(animate);
+    if (sampleMesh) {
+      sampleMesh.rotation.y += 0.004;
+    }
     controls.update();
     renderer.render(scene, camera);
   }
-  animate();
 
-  window.addEventListener('resize', () => {
-    if (!container.clientWidth || !container.clientHeight) return;
-    camera.aspect = container.clientWidth / container.clientHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(container.clientWidth, container.clientHeight);
+  animate();
+}
+
+/* --- 2b. Khởi tạo khung Video cho IT --- */
+function initVideoBox(container, videoUrl) {
+  if (!container) return;
+  container.innerHTML = '';
+
+  if (videoUrl) {
+    const video = document.createElement('video');
+    video.src = videoUrl;
+    video.controls = true;
+    video.playsInline = true;
+    video.preload = 'metadata';
+    container.appendChild(video);
+  } else {
+    const placeholder = document.createElement('div');
+    placeholder.className = 'video-placeholder';
+    placeholder.textContent = 'Chưa gắn video (đặt videoUrl trong SUBJECT_CONFIG.it.videoUrl)';
+    container.appendChild(placeholder);
+  }
+}
+
+/* --- Khởi chạy tất cả các khối môn học (chỉ bọc .image-carousel-row vào .carousel-band) --- */
+document.querySelectorAll('.subject-block').forEach((blockEl) => {
+  const rowEl = blockEl.querySelector('.image-carousel-row');
+  if (rowEl && !rowEl.parentElement.classList.contains('carousel-band')) {
+    const band = document.createElement('div');
+    band.className = 'carousel-band';
+    rowEl.parentNode.insertBefore(band, rowEl);
+    band.appendChild(rowEl);
+  }
+
+  const subjectKey = blockEl.dataset.subject;
+  const cfg = SUBJECT_CONFIG[subjectKey];
+  if (!cfg) return;
+
+  initCarousel(blockEl, cfg.slides);
+
+  if (cfg.mediaType === 'video') {
+    initVideoBox(blockEl.querySelector('.video-box'), cfg.videoUrl);
+  } else {
+    init3DViewer(blockEl.querySelector('.model-box'), subjectKey, cfg.modelUrl);
+  }
+});
+
+/* --- 3. Chatbot hỗ trợ sinh viên (VI / JA) + Liên kết LINE --- */
+const CHAT_I18N = {
+  vi: {
+    langBtn: '日本語',
+    title: 'Hỗ Trợ Sinh Viên',
+    subtitle: 'Trực tuyến • Nhà trường',
+    placeholder: 'Nhập câu hỏi của bạn...',
+    send: 'Gửi',
+    lineBtn: 'LINE Liên kết nhà trường',
+    welcome:
+      'Xin chào! Mình là trợ lý hỗ trợ sinh viên.\nBạn cần tìm hiểu về ngành học (建築 / IT / 製造), 3D/video giới thiệu hay thông tin nhà trường?',
+    quickReplies: [
+      'Ngành 建築 (Kenchiku)',
+      'Ngành IT',
+      'Ngành 製造 (Monozukuri)',
+      'Cách xem 3D & Video'
+    ],
+    replies: {
+      kenchiku:
+        'Ngành 建築 (Kenchiku) tập trung vào kiến thức nền tảng kiến trúc, thiết kế - vẽ kỹ thuật, mô hình 3D và thao tác AutoCAD / Autodesk Inventor.',
+      it:
+        'Ngành IT tập trung vào kiến thức nền tảng CNTT, lập trình Python, làm web với HTML/JavaScript, kỹ năng tin học văn phòng và có video giới thiệu ở mục 紹介動画.',
+      monozukuri:
+        'Ngành 製造 (Monozukuri) tập trung vào thiết kế cơ khí, chi tiết máy, bản vẽ thiết kế và mô hình 3D với AutoCAD / Autodesk Inventor.',
+      guide3d:
+        'Với khung 3D: kéo chuột trái để di chuyển, kéo chuột phải để xoay 360°, cuộn để phóng to/thu nhỏ. Với mục IT: xem trực tiếp tại khung 紹介動画.',
+      fallback:
+        'Cảm ơn câu hỏi của bạn! Bạn có thể bấm các nút gợi ý phía trên hoặc hỏi cụ thể về 建築, IT, 製造 hay 3D/video nhé.'
+    }
+  },
+  ja: {
+    langBtn: 'Tiếng Việt',
+    title: '学生サポートAI',
+    subtitle: 'オンライン • 学校案内',
+    placeholder: '質問を入力してください...',
+    send: '送信',
+    lineBtn: '学校公式LINEと連携',
+    welcome:
+      'こんにちは！学生サポートチャットボットです。\n建築・IT・製造の各学科や、3Dモデル・紹介動画についてご案内できます。',
+    quickReplies: [
+      '建築について',
+      'ITについて',
+      '製造について',
+      '3D・動画の使い方'
+    ],
+    replies: {
+      kenchiku:
+        '建築分野では、建築の基礎知識から設計・製図、3Dモデリング、AutoCADやAutodesk Inventorなどの実践スキルを学びます。',
+      it:
+        'IT分野では、IT基礎、Pythonプログラミング、HTML・JavaScriptによるWeb制作、Office活用を学びます。紹介動画もご覧ください。',
+      monozukuri:
+        '製造（ものづくり）分野では、機械設計や機械部品の製図・3DモデリングをAutoCADやAutodesk Inventorなどで実践的に学びます。',
+      guide3d:
+        '3Dモデルは「左ドラッグで移動」「右ドラッグで360°回転」「スクロールで拡大縮小」ができます。ITは紹介動画をご確認ください。',
+      fallback:
+        'ご質問ありがとうございます。「建築」「IT」「製造」や「3D」などのキーワードで質問してみてください。'
+    }
+  }
+};
+
+let currentLang = 'vi';
+
+const chatFab = document.getElementById('chat-fab');
+const chatPopup = document.getElementById('chat-popup');
+const closeChatBtn = document.getElementById('close-chat-btn');
+const langToggleBtn = document.getElementById('lang-toggle');
+const quickRepliesEl = document.getElementById('quick-replies');
+const chatMessagesEl = document.getElementById('chat-messages');
+const chatForm = document.getElementById('chat-form');
+const chatInput = document.getElementById('chat-input');
+const sendBtn = document.getElementById('send-btn');
+const botTitleEl = document.getElementById('bot-title');
+const botSubtitleEl = document.getElementById('bot-subtitle');
+const lineLinkBtn = document.getElementById('line-link-btn');
+
+function appendMessage(text, sender = 'bot') {
+  const msgDiv = document.createElement('div');
+  msgDiv.className = `message ${sender}`;
+  msgDiv.textContent = text;
+  chatMessagesEl.appendChild(msgDiv);
+  chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+}
+
+function showTypingIndicator() {
+  const typingDiv = document.createElement('div');
+  typingDiv.className = 'typing-indicator';
+  typingDiv.id = 'typing-indicator';
+  typingDiv.innerHTML =
+    '<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>';
+  chatMessagesEl.appendChild(typingDiv);
+  chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+}
+
+function removeTypingIndicator() {
+  const el = document.getElementById('typing-indicator');
+  if (el) el.remove();
+}
+
+function getBotReply(rawText) {
+  const q = rawText.toLowerCase();
+  const r = CHAT_I18N[currentLang].replies;
+
+  if (q.includes('建築') || q.includes('kenchiku') || q.includes('cad') || q.includes('kiến trúc')) {
+    return r.kenchiku;
+  }
+  if (q.includes('it') || q.includes('python') || q.includes('web') || q.includes('動画') || q.includes('video')) {
+    return r.it;
+  }
+  if (q.includes('製造') || q.includes('monozukuri') || q.includes('ものづくり') || q.includes('cơ khí') || q.includes('chế tạo')) {
+    return r.monozukuri;
+  }
+  if (q.includes('3d') || q.includes(' xoay') || q.includes('xoay') || q.includes('chuột') || q.includes('使い方') || q.includes('cách xem')) {
+    return r.guide3d;
+  }
+  return r.fallback;
+}
+
+function renderQuickReplies() {
+  const items = CHAT_I18N[currentLang].quickReplies;
+  quickRepliesEl.innerHTML = '';
+  items.forEach((label) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'quick-btn';
+    btn.textContent = label;
+    btn.addEventListener('click', () => handleUserMessage(label));
+    quickRepliesEl.appendChild(btn);
   });
 }
 
-// --- 6. Kích hoạt toàn bộ các block trên trang ---
-document.querySelectorAll('.subject-block').forEach((blockEl) => {
-  const key = blockEl.dataset.subject;
-  const data = SUBJECT_DATA[key];
-  if (!data) return;
+function applyChatLanguage(resetWelcome = false) {
+  const dict = CHAT_I18N[currentLang];
+  langToggleBtn.textContent = dict.langBtn;
+  botTitleEl.textContent = dict.title;
+  botSubtitleEl.textContent = dict.subtitle;
+  chatInput.placeholder = dict.placeholder;
+  sendBtn.textContent = dict.send;
+  if (lineLinkBtn) {
+    lineLinkBtn.textContent = dict.lineBtn;
+  }
+  renderQuickReplies();
 
-  initCarousel(blockEl, data.slides);
+  if (resetWelcome || chatMessagesEl.children.length === 0) {
+    chatMessagesEl.innerHTML = '';
+    appendMessage(dict.welcome, 'bot');
+  }
+}
 
-  if (key === 'it') {
-    initVideoBox(blockEl, data.videoUrl);
-  } else {
-    initViewer3D(blockEl, data);
+function handleUserMessage(text) {
+  const trimmed = text.trim();
+  if (!trimmed) return;
+
+  appendMessage(trimmed, 'user');
+  chatInput.value = '';
+  showTypingIndicator();
+
+  setTimeout(() => {
+    removeTypingIndicator();
+    appendMessage(getBotReply(trimmed), 'bot');
+  }, 450);
+}
+
+chatFab.addEventListener('click', () => {
+  const isOpen = chatPopup.classList.toggle('is-open');
+  chatFab.setAttribute('aria-expanded', String(isOpen));
+  if (isOpen) {
+    chatInput.focus();
   }
 });
+
+closeChatBtn.addEventListener('click', () => {
+  chatPopup.classList.remove('is-open');
+  chatFab.setAttribute('aria-expanded', 'false');
+});
+
+langToggleBtn.addEventListener('click', () => {
+  currentLang = currentLang === 'vi' ? 'ja' : 'vi';
+  applyChatLanguage(true);
+});
+
+chatForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  handleUserMessage(chatInput.value);
+});
+
+applyChatLanguage(true);

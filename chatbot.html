@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subject Model - Kenchiku / IT / Monozukuri</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Canvas nền chuyển động 中央工学校 OSAKA -->
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+  <!-- Màn hình Loading chữ 中央工学校OSAKA -->
+  <div id="loading-screen" class="loading-screen" aria-hidden="true">
+    <div id="loading-text" class="loading-text">中央工学校OSAKA</div>
+  </div>
+
+  <div class="page-wrapper">
+    <!-- ==================== 1. KENCHIKU (建築) ==================== -->
+    <article class="subject-block" data-subject="kenchiku">
+      <section class="image-carousel-row">
+        <div class="side-label">
+          <div class="label-jp">建築</div>
+          <div class="label-en">建築学科では、建築に関する基礎知識から設計・製図、3Dモデリングまで幅広く学びます。
+
+授業では、Autodesk InventorやAutoCADなどの専門ソフトウェアを使用し、建築図面の作成、3Dモデルの設計、建物の構造やデザインについて実践的に学習します。
+
+これらの学習を通して、設計力や空間認識能力、CAD操作スキルを身につけ、将来の建築・設計分野で活躍できる人材を目指します。
+          </div>
+        </div>
+
+        <div class="carousel-box">
+          <button type="button" class="arrow-btn arrow-prev" aria-label="前の画像"></button>
+          <div class="image-stage"></div>
+          <button type="button" class="arrow-btn arrow-next" aria-label="次の画像"></button>
+        </div>
+      </section>
+
+      <h2 class="section-3d-title">3D モデル</h2>
+
+      <section class="section-3d">
+        <div class="model-box"></div>
+        <p class="model-caption">
+          左ドラッグで移動・右ドラッグで360°回転・スクロールで拡大縮小
+        </p>
+      </section>
+    </article>
+
+    <!-- ==================== 2. IT ==================== -->
+    <article class="subject-block" data-subject="it">
+      <section class="image-carousel-row">
+        <div class="side-label">
+          <div class="label-jp">IT</div>
+          <div class="label-en">情報技術学科では、ITに関する基礎知識からプログラミング、Webサイト制作、コンピューターの活用方法まで幅広く学びます。
+
+授業では、MOS（Microsoft Office Specialist）の資格取得を目指し、WordやExcelなどのOfficeソフトの操作スキルを身につけます。また、Pythonを使用したプログラミングの基礎や、HTML・JavaScriptを活用したWebサイト制作について実践的に学習します。
+
+これらの学習を通して、ITスキル、論理的思考力、問題解決能力を身につけ、将来のIT業界で活躍できる人材を目指します。</div>
+        </div>
+
+        <div class="carousel-box">
+          <button type="button" class="arrow-btn arrow-prev" aria-label="前の画像"></button>
+          <div class="image-stage"></div>
+          <button type="button" class="arrow-btn arrow-next" aria-label="次の画像"></button>
+        </div>
+      </section>
+
+      <h2 class="section-3d-title">紹介動画</h2>
+
+      <section class="section-3d">
+        <div class="video-box"></div>
+        <p class="model-caption">
+          Webサイト紹介動画
+        </p>
+      </section>
+    </article>
+
+    <!-- ==================== 3. MONOZUKURI (製造) ==================== -->
+    <article class="subject-block" data-subject="monozukuri">
+      <section class="image-carousel-row">
+        <div class="side-label">
+          <div class="label-jp">製造</div>
+          <div class="label-en">ものづくり学科では、機械設計や製造に関する基礎知識から、機械部品の設計、3Dモデリングまで幅広く学びます。
+
+授業では、AutoCADやAutodesk Inventorなどの専門ソフトウェアを使用し、機械の設計、ネジやボルトなどの機械部品の製図、3Dモデルの作成について実践的に学習します。
+
+また、機械の構造や部品の役割、設計図面の読み方などを理解し、ものづくりに必要な技術力や創造力を身につけます。将来、機械設計や製造業で活躍できる人材を目指します。</div>
+        </div>
+
+        <div class="carousel-box">
+          <button type="button" class="arrow-btn arrow-prev" aria-label="前の画像"></button>
+          <div class="image-stage"></div>
+          <button type="button" class="arrow-btn arrow-next" aria-label="次の画像"></button>
+        </div>
+      </section>
+
+      <h2 class="section-3d-title">3D モデル</h2>
+
+      <section class="section-3d">
+        <div class="model-box"></div>
+        <p class="model-caption">
+          左ドラッグで移動・右ドラッグで360°回転・スクロールで拡大縮小
+        </p>
+      </section>
+    </article>
+  </div>
+
+  <!-- Nút chuyển link Open Campus cùng hàng dọc bên phải -->
+  <a
+    href="https://example.com/opencampus"
+    target="_blank"
+    rel="noopener noreferrer"
+    class="dock-btn--oc"
+    aria-label="オープンキャンパス"
+  >
+    オープン<br />キャンパス
+  </a>
+
+  <!-- Chatbot nổi cùng hàng dọc bên phải -->
+  <button type="button" class="chat-fab" id="chat-fab" aria-label="チャットを開く" aria-expanded="false">
+    CHAT
+  </button>
+
+  <section class="chat-popup" id="chat-popup" aria-label="学校案内チャットボット">
+    <header class="chat-header">
+      <div class="bot-info">
+        <div class="bot-avatar">CCTO</div>
+        <div>
+          <div class="bot-name" id="bot-title">Hỗ Trợ Sinh Viên</div>
+          <div class="bot-status">
+            <span class="status-dot"></span>
+            <span id="bot-subtitle">Trực tuyến • Nhà trường</span>
+          </div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="lang-btn" id="lang-toggle">日本語</button>
+        <button type="button" class="close-chat-btn" id="close-chat-btn" aria-label="閉じる">&times;</button>
+      </div>
+    </header>
+
+    <div class="quick-replies" id="quick-replies"></div>
+    <div class="chat-messages" id="chat-messages"></div>
+
+    <!-- Thanh liên kết LINE -->
+    <div class="chat-line-bar">
+      <a href="https://line.me/R/" target="_blank" rel="noopener noreferrer" class="line-link-btn" id="line-link-btn">
+        LINE Liên kết nhà trường
+      </a>
+    </div>
+
+    <form class="chat-input-area" id="chat-form">
+      <input
+        type="text"
+        class="chat-input"
+        id="chat-input"
+        placeholder="Nhập câu hỏi của bạn..."
+        autocomplete="off"
+      />
+      <button type="submit" class="send-btn" id="send-btn">Gửi</button>
+    </form>
+  </section>
+
+  <script type="module" src="javascript.js"></script>
+</body>
+</html>
